@@ -25,8 +25,15 @@ Padden flashes **én gang** med 24 unike signaler. Etterpå endrer du bare
 
 De finnes ikke på Mac-tastaturer, så ingenting annet bruker dem. macOS definerer
 virtuelle tastekoder kun for F13–F20 (åtte), så vi bruker tre modifikatornivåer for
-å få 24 unike signaler: rene, `ctrl+shift+alt+`, og `cmd+ctrl+shift+alt+`.
+å få 24 unike signaler: `ctrl+alt+`, `ctrl+shift+` og `ctrl+alt+shift+`.
 Se `signals.py` for kartet.
+
+**Aldri bare F13–F20.** Karabiner, SupaKey og TellyKeys remapper Caps Lock til F18
+med hidutil, så et bart F18 er noen andres Caps Lock. Daemonen ligger foran dem i
+tap-kjeden, og fordi tapen bare har keyDown-maske svelger vi keyDown mens keyUp
+slipper gjennom. Da ser de aldri at tasten gikk ned, og Caps Lock blir helt død.
+Derfor har hvert eneste signal minst to modifikatorer, og derfor slipper daemonen
+gjennom signaler som ikke er bundet i profilen.
 
 ## Oppsett
 

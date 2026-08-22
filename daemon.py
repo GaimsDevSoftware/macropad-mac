@@ -4,7 +4,9 @@ Daemon — gjør padden app-avhengig.
 
 Padden sender signaler (F13–F24, med og uten hyper). Denne prosessen fanger dem,
 sjekker hvilken app som er i front, og utfører handlingen fra profiles.yaml.
-Signalet svelges, så ingen andre apper ser F13.
+Er signalet bundet i profilen, svelges det, så ingen andre apper ser F13.
+Er det ubundet, slippes det videre — ellers hadde vi spist taster andre
+verktøy bruker (Caps Lock remappet til F18, for eksempel).
 
 Start:   .venv/bin/python daemon.py
 Krever:  Systeminnstillinger → Personvern og sikkerhet → Tilgjengelighet
@@ -36,7 +38,10 @@ CMD = Quartz.kCGEventFlagMaskCommand
 ALL = CTRL | SHIFT | ALT | CMD
 
 # Må speile TIERS i signals.py. Rekkefølgen betyr noe: mest spesifikke først.
-TIERS = [(CTRL | ALT, "ctrl+alt+"), (CTRL | SHIFT, "ctrl+shift+"), (0, "")]
+# Ingen bar F13–F20 her: bart F18 er Caps Lock hos SupaKey og Karabiner.
+TIERS = [(CTRL | ALT | SHIFT, "ctrl+alt+shift+"),
+         (CTRL | ALT, "ctrl+alt+"),
+         (CTRL | SHIFT, "ctrl+shift+")]
 
 
 def signal_name(keycode, flags):
@@ -86,18 +91,20 @@ class Daemon:
         default = m.get("default") or {}
         return (default.get(target), None)
 
-    def handle(self, target: str):
+    def handle(self, target: str) -> bool:
+        """Kjør handlingen for målet. False betyr at ingenting var bundet."""
         bundle = actions.frontmost()
         action, via = self.action_for(target, bundle)
         if not action:
             print(f"  {target}: ingen handling for {bundle}")
-            return
+            return False
         label = f"[{via}]" if via else "[standard]"
         print(f"  {target} {label} -> {action}")
         try:
             actions.run(action)
         except Exception as e:
             print(f"  ! feil: {e}")
+        return True
 
 
 MASKS = {"cmd": Quartz.kCGEventFlagMaskCommand,
@@ -152,7 +159,12 @@ def make_callback(d: Daemon):
             return event  # ikke vårt signal — la den passere
         LAST.update(target=target, at=time.time())
         d.maybe_reload()
-        d.handle(target)
+        if not d.handle(target):
+            # Ubundet signal: slipp det videre. Svelger vi det, forsvinner
+            # tasten for alle andre også. Caps Lock remappet til F18 (SupaKey
+            # gjør det med hidutil) er samme signal som key10, og da så aldri
+            # SupaKey keyDown — Caps Lock ble helt død.
+            return event
         return None  # svelg signalet
     return cb
 
