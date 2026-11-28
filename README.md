@@ -117,3 +117,8 @@ ikke consumer-siden.
 ## Lisens
 
 MIT
+
+## Dokumentasjon
+
+- Oversikt over alle appene fra GaimsDevSoftware: https://gaimsdevsoftware.github.io/hub/apps/macropad-mac.html
+- Guide: Bruk makropaden pa Mac uten det kinesiske Windows-programmet: https://gaimsdevsoftware.github.io/hub/blog/makropad-uten-kinesisk-windows-program.html
